@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>현장형 기사 작성 프롬프트 생성기</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Noto Sans KR", "Segoe UI", sans-serif;
+      background: #f5f5f2;
+      color: #1f2933;
+      line-height: 1.6;
+    }
+    header {
+      background: #111827;
+      color: #fff;
+      padding: 34px 28px;
+    }
+    header h1 {
+      margin: 0 0 8px;
+      font-size: 30px;
+      letter-spacing: -0.04em;
+    }
+    header p {
+      margin: 0;
+      color: #d1d5db;
+      font-size: 15px;
+    }
+    main {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 28px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 22px;
+    }
+    section {
+      background: #fff;
+      border: 1px solid #e5e7eb;
+      border-radius: 18px;
+      padding: 22px;
+      box-shadow: 0 8px 22px rgba(17,24,39,0.06);
+    }
+    h2 {
+      margin: 0 0 14px;
+      font-size: 19px;
+      letter-spacing: -0.03em;
+    }
+    label {
+      display: block;
+      font-weight: 700;
+      margin-top: 16px;
+      margin-bottom: 7px;
+      font-size: 14px;
+    }
+    input, textarea, select {
+      width: 100%;
+      border: 1px solid #d1d5db;
+      border-radius: 12px;
+      padding: 12px 13px;
+      font-size: 14px;
+      font-family: inherit;
+      background: #fff;
+    }
+    textarea { min-height: 120px; resize: vertical; }
+    .small { min-height: 72px; }
+    .checks {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .check {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 9px 10px;
+      background: #f9fafb;
+      border-radius: 10px;
+      font-size: 13px;
+    }
+    .check input { width: auto; }
+    button {
+      border: 0;
+      border-radius: 12px;
+      padding: 12px 16px;
+      font-weight: 800;
+      cursor: pointer;
+      font-size: 14px;
+    }
+    .primary { background: #111827; color: #fff; }
+    .secondary { background: #e5e7eb; color: #111827; }
+    .danger { background: #7f1d1d; color: #fff; }
+    .buttons {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 16px;
+    }
+    #output {
+      min-height: 620px;
+      white-space: pre-wrap;
+      font-family: "Noto Sans KR", "Segoe UI", sans-serif;
+      font-size: 14px;
+      line-height: 1.7;
+    }
+    .warn {
+      background: #fff7ed;
+      border: 1px solid #fed7aa;
+      color: #7c2d12;
+      padding: 12px;
+      border-radius: 12px;
+      font-size: 13px;
+      margin-top: 12px;
+      display: none;
+    }
+    .full { grid-column: 1 / -1; }
+    .muted { color: #6b7280; font-size: 13px; }
+    @media (max-width: 860px) {
+      main { grid-template-columns: 1fr; padding: 18px; }
+      .checks { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>현장형 기사 작성 프롬프트 생성기</h1>
+    <p>보도자료를 기사로 옮기기 전, 자료 검증·금지어·문장 톤을 고정하는 개인용 도구</p>
+  </header>
+
+  <main>
+    <section>
+      <h2>1. 기사 기본 정보</h2>
+      <label>기사 주제</label>
+      <input id="topic" placeholder="예: 한국남동발전 AI 기반 스마트워크 사업" />
+
+      <label>기사 톤</label>
+      <select id="tone">
+        <option>동아일보 스타일의 현장형 분석기사</option>
+        <option>아주경제 스타일의 지역경제 분석기사</option>
+        <option>노컷뉴스 스타일의 취재기사</option>
+        <option>연합뉴스형 스트레이트 기사</option>
+      </select>
+
+      <label>핵심 쟁점</label>
+      <textarea id="issue" class="small" placeholder="예: 53억 원 규모 AI 사업, 전자결재 4.7TB 전처리, 보안과 책임 체계 논란"></textarea>
+
+      <label>반드시 살릴 수치·팩트</label>
+      <textarea id="facts" class="small" placeholder="예: 사업비, 기간, 대상, 예산, 참여 기관, 통계"></textarea>
+
+      <label>담당자 발언·녹취 요약</label>
+      <textarea id="quotes" class="small" placeholder="녹취가 있으면 직함과 발언을 넣으세요. 없는 말은 만들지 않습니다."></textarea>
+    </section>
+
+    <section>
+      <h2>2. 작성 기준 선택</h2>
+      <p class="muted">체크된 항목은 생성 프롬프트에 자동 반영됩니다.</p>
+      <div class="checks">
+        <label class="check"><input type="checkbox" checked value="보도자료 문장을 그대로 쓰지 말고 구조를 해체해 기사화한다.">보도자료 구조 해체</label>
+        <label class="check"><input type="checkbox" checked value="예산·수치·기간이 있으면 사업 실효성과 함께 분석한다.">예산·수치 분석</label>
+        <label class="check"><input type="checkbox" checked value="정책 의미와 행정 의도를 기사 흐름에 반영한다.">정책 의미 반영</label>
+        <label class="check"><input type="checkbox" checked value="현장 영향과 시민 체감 요소를 포함한다.">현장 영향 포함</label>
+        <label class="check"><input type="checkbox" checked value="빠진 설명, 보완 필요 부분, 논란 가능성을 짚는다.">보완점·논란 분석</label>
+        <label class="check"><input type="checkbox" checked value="담당자 발언은 녹취나 자료에 있는 내용만 인용한다.">발언 임의 생성 금지</label>
+        <label class="check"><input type="checkbox" checked value="기사 끝에 온라인 기사 제목 5개를 추천한다.">제목 5개 추천</label>
+        <label class="check"><input type="checkbox" checked value="같은 표현과 종결어미 반복을 피한다.">반복 표현 차단</label>
+      </div>
+
+      <label>금지어·기피 표현</label>
+      <textarea id="ban" class="small">축으로, 단순히, 그치지 않고, 넘어, 머무르지 않고, 눈에 띄는 대목은, 눈길을 끈다, 주목된다, 귀추가 주목된다, 의미를 더한다, 단순, 핵심은, 특히, 이와 함께, 한편</textarea>
+
+      <label>리드문 금지 패턴</label>
+      <textarea id="leadBan" class="small">~한다고 밝혔다, ~에 나선다, ~을 추진한다, 보도자료 첫 문장 재사용, 발표 사실만 나열하는 문장</textarea>
+
+      <div class="buttons">
+        <button class="primary" onclick="generatePrompt()">프롬프트 생성</button>
+        <button class="secondary" onclick="copyPrompt()">복사</button>
+        <button class="danger" onclick="scanOutput()">AI 표현 검사</button>
+      </div>
+      <div id="warning" class="warn"></div>
+    </section>
+
+    <section class="full">
+      <h2>3. 생성된 프롬프트</h2>
+      <textarea id="output" placeholder="여기에 개인 맞춤 기사 작성 프롬프트가 생성됩니다."></textarea>
+    </section>
+  </main>
+
+  <script>
+    function val(id) { return document.getElementById(id).value.trim(); }
+
+    function checkedRules() {
+      return Array.from(document.querySelectorAll('.check input:checked'))
+        .map(input => '- ' + input.value)
+        .join('\n');
+    }
+
+    function generatePrompt() {
+      const topic = val('topic') || '업로드된 보도자료 및 관련 자료';
+      const tone = val('tone');
+      const issue = val('issue') || '자료를 분석해 핵심 쟁점을 도출한다.';
+      const facts = val('facts') || '업로드된 자료의 수치·기간·예산·기관명·사업 범위를 확인해 반영한다.';
+      const quotes = val('quotes') || '녹취록이나 공식 발언이 없으면 인용문을 임의로 만들지 않는다.';
+      const ban = val('ban');
+      const leadBan = val('leadBan');
+
+      const prompt = `당신은 ${tone}를 쓰는 현장형 베테랑 기자다.\n\n` +
+`기사 주제: ${topic}\n\n` +
+`[핵심 쟁점]\n${issue}\n\n` +
+`[반드시 확인할 팩트]\n${facts}\n\n` +
+`[담당자 발언·녹취 처리]\n${quotes}\n\n` +
+`[작성 원칙]\n` +
+`- 보도자료를 그대로 옮기지 않는다.\n` +
+`- 발표 내용보다 사업의 실체, 예산 의미, 현장 영향, 행정 책임을 먼저 분석한다.\n` +
+`- 관련 파일은 기관이 공식적으로 제시한 설명자료로 보고 기사 흐름에 자연스럽게 반영한다.\n` +
+`- 자료에 없는 내용은 추정하지 않는다.\n` +
+`- 홍보 문구는 걷어내고 검증 가능한 사실과 해석을 분리한다.\n` +
+`${checkedRules()}\n\n` +
+`[리드문 작성 규칙]\n` +
+`- 첫 문장은 발표 사실보다 기사 가치가 드러나야 한다.\n` +
+`- 정책·사업의 본질, 예산 규모, 시민 체감, 논란 가능성, 현장 변화를 우선 배치한다.\n` +
+`- 금지 패턴: ${leadBan}\n\n` +
+`[문장 금지 규칙]\n` +
+`다음 표현은 사용하지 않는다.\n${ban}\n\n` +
+`아래와 같은 AI식 연결 구조도 피한다.\n` +
+`- A를 넘어 B까지\n` +
+`- A에 그치지 않고 B도\n` +
+`- A뿐 아니라 B도\n` +
+`- A를 통해 B를 강화\n\n` +
+`[본문 구성]\n` +
+`1. 핵심 쟁점\n` +
+`2. 사업·정책 배경\n` +
+`3. 구체 내용\n` +
+`4. 자료 분석\n` +
+`5. 담당자 설명\n` +
+`6. 현장 영향과 과제\n` +
+`7. 향후 검증 지점\n\n` +
+`[최종 출력]\n` +
+`- 제목\n` +
+`- 기사 본문\n` +
+`- [온라인 기사 제목 추천] 5개\n\n` +
+`최종 목표는 독자가 “기자가 자료·예산·현장·맥락을 검증해 다시 해석한 기사”라고 느끼게 하는 것이다.`;
+
+      document.getElementById('output').value = prompt;
+      document.getElementById('warning').style.display = 'none';
+    }
+
+    async function copyPrompt() {
+      const text = val('output');
+      if (!text) return alert('먼저 프롬프트를 생성하세요.');
+      await navigator.clipboard.writeText(text);
+      alert('프롬프트가 복사됐습니다.');
+    }
+
+    function scanOutput() {
+      const text = val('output');
+      const banned = val('ban').split(',').map(x => x.trim()).filter(Boolean);
+      const found = banned.filter(word => text.includes(word));
+      const warning = document.getElementById('warning');
+      if (!text) {
+        warning.textContent = '검사할 프롬프트가 없습니다.';
+      } else if (found.length) {
+        warning.textContent = '검출된 표현: ' + found.join(', ');
+      } else {
+        warning.textContent = '금지어가 검출되지 않았습니다.';
+      }
+      warning.style.display = 'block';
+    }
+  </script>
+</body>
+</html>
